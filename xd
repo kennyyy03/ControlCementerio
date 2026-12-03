@@ -1,0 +1,134 @@
+package programacioniv.controlcementerio;
+
+import java.sql.*;
+import javax.swing.*;
+
+public class ControlCementerio {
+
+    public static void main(String[] args) {
+        MenuPrincipal.mostrar();
+    }
+
+    public static void modificarPersona() {
+
+        String id = JOptionPane.showInputDialog("Ingrese el ID de la persona:");
+
+        if (id == null || id.trim().isEmpty()) return;
+
+        try (Connection con = Conexion.conectar()) {
+
+            PreparedStatement buscar = con.prepareStatement(
+                "SELECT * FROM personas_fallecidas WHERE id_persona=?"
+            );
+
+            buscar.setInt(1, Integer.parseInt(id));
+            ResultSet rs = buscar.executeQuery();
+
+            if (rs.next()) {
+
+                JTextField nombre = new JTextField(rs.getString("nombre"));
+                JTextField apellido = new JTextField(rs.getString("apellido"));
+                JTextField fecha = new JTextField(rs.getString("fecha_fallecimiento"));
+                JTextField causa = new JTextField(rs.getString("causa_fallecimiento"));
+
+                JPanel panel = new JPanel(new java.awt.GridLayout(0, 2, 5, 5));
+
+                JLabel titulo = new JLabel("Modificar persona", JLabel.CENTER);
+                panel.add(titulo);
+                panel.add(new JLabel(""));
+
+                panel.add(new JLabel("Nombre:"));
+                panel.add(nombre);
+                panel.add(new JLabel("Apellido:"));
+                panel.add(apellido);
+                panel.add(new JLabel("Fecha (AAAA-MM-DD):"));
+                panel.add(fecha);
+                panel.add(new JLabel("Causa:"));
+                panel.add(causa);
+
+                int opcion = JOptionPane.showConfirmDialog(
+                    null, panel, "Modificar persona",
+                    JOptionPane.OK_CANCEL_OPTION
+                );
+
+                if (opcion == JOptionPane.OK_OPTION) {
+
+                    PreparedStatement actualizar = con.prepareStatement(
+                        "UPDATE personas_fallecidas SET nombre=?, apellido=?, fecha_fallecimiento=?, causa_fallecimiento=? WHERE id_persona=?"
+                    );
+
+                    actualizar.setString(1, nombre.getText());
+                    actualizar.setString(2, apellido.getText());
+                    actualizar.setString(3, fecha.getText());
+                    actualizar.setString(4, causa.getText());
+                    actualizar.setInt(5, Integer.parseInt(id));
+
+                    actualizar.executeUpdate();
+
+                    JOptionPane.showMessageDialog(null, "Registro actualizado.");
+                }
+
+            } else {
+                JOptionPane.showMessageDialog(null, "Persona no encontrada.");
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
+        }
+    }
+
+    public static void eliminarPersona() {
+
+        String id = JOptionPane.showInputDialog("Ingrese el ID de la persona:");
+
+        if (id == null || id.trim().isEmpty()) return;
+
+        try (Connection con = Conexion.conectar()) {
+
+            PreparedStatement buscar = con.prepareStatement(
+                "SELECT id_sepultura FROM personas_fallecidas WHERE id_persona=?"
+            );
+
+            buscar.setInt(1, Integer.parseInt(id));
+            ResultSet rs = buscar.executeQuery();
+
+            if (rs.next()) {
+
+                int idSepultura = rs.getInt("id_sepultura");
+
+                int confirmar = JOptionPane.showConfirmDialog(
+                    null, "¿Desea eliminar este registro?",
+                    "Confirmar eliminación",
+                    JOptionPane.YES_NO_OPTION
+                );
+
+                if (confirmar == JOptionPane.YES_OPTION) {
+
+                    PreparedStatement eliminar = con.prepareStatement(
+                        "DELETE FROM personas_fallecidas WHERE id_persona=?"
+                    );
+
+                    eliminar.setInt(1, Integer.parseInt(id));
+                    eliminar.executeUpdate();
+
+                    if (idSepultura != 0) {
+                        PreparedStatement actualizar = con.prepareStatement(
+                            "UPDATE sepulturas SET estado='Disponible' WHERE id_sepultura=?"
+                        );
+
+                        actualizar.setInt(1, idSepultura);
+                        actualizar.executeUpdate();
+                    }
+
+                    JOptionPane.showMessageDialog(null, "Registro eliminado.");
+                }
+
+            } else {
+                JOptionPane.showMessageDialog(null, "Persona no encontrada.");
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
+        }
+    }
+}
